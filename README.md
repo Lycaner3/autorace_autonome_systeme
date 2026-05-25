@@ -1,7 +1,4 @@
-# Autorace Template
+# Autorace Autonome Systeme
 
-Diese Template dient als Einstiegspunkt für die Entwicklung eines eigenen vollständigen Behaviour Trees. Das Template umfasst folgende Dinge:
-
-- Linefollower und Linedetector für das autonome fahren des Roboters
-- Signdetection samt Referenzbilder für die Schilderkennung
-
+Ausgehend von dem gestellten Template werden hier die restlichen Nodes, sowie der Behavior Tree für das autonome bewältigen eines Kurses, welcher auf der Autorace Challenge 2020 basiert, erarbeitet.
+Das Repository dient hierbei primär als Cloudspeicherort der funktionierenden Version, mit entsprechend abgeschlossenen Nodes.

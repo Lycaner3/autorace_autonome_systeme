@@ -15,8 +15,8 @@ setup(
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="Jan Schmidt",
-    maintainer_email="jan.schmidt@hochschule-stralsund.de",
+    maintainer="Jan Schmidt", "Jonas Ehrich"
+    maintainer_email="jan.schmidt@hochschule-stralsund.de", "jonas.ehrich@hochschule-stralsund.de"
     description="TBD",
     license="TBD",
     tests_require=["pytest"],

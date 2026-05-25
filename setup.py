@@ -2,7 +2,7 @@ from glob import glob
 
 from setuptools import find_packages, setup
 
-package_name = "autorace_template"
+package_name = "autorace_autonome_systeme"
 
 setup(
     name=package_name,

@@ -1,3 +1,11 @@
+"""
+Diese Klasse baut den Behavior Tree für das Verhalten des Roboters. Momenten umfasst dies das erkennen und folgen der Linien in der Umgebung.
+@author: Jonas Ehrich
+@date: 25.05.2026
+@change: 25.05.2026
+@ide: PyCharm, ROS2, Gazebo
+"""
+
 import sys
 
 import py_trees
@@ -5,66 +13,85 @@ import py_trees.console as console
 import py_trees_ros.trees
 import rclpy
 from py_trees.blackboard import Blackboard
-from py_trees.composites import Parallel
+from py_trees.composites import Parallel, Sequence
 
 from autorace.line_follower import ImageListener, LineFollower
 from autorace.sign_detection import SignDetection
+from autorace.behavior_tree.check_line_detected import CheckLineDetected
 
 
-# Create root tree
-def create_tree_root():
-    root = Parallel(
-        name="root",
-        policy=py_trees.common.ParallelPolicy.SuccessOnAll(False),
-    )
-    # create base nodes
-    baseChildren = [ImageListener(), LineFollower(), SignDetection()]
-    # add base nodes to parallel composite
-    baseNodes = Parallel(
-        name="Base Nodes",
-        policy=py_trees.common.ParallelPolicy.SuccessOnAll(False),
-        children=baseChildren,
-    )
-    # init blackboard
+
+"""Belegung des Blackboards mit Startwerten."""
+def init_blackboard() -> None:
+    bb = Blackboard()
+    bb.set("follow_line", True)
+    bb.set("follow_line_white", True)
+    bb.set("yellow_counter", 0)
+    bb.set("em_stop", False)
+    bb.set("disable_sign_detection", False)
+
+""" Erzeugung des Behavior Trees für die Linienverfolgung. """
+def create_tree_root() -> py_trees.behaviour.Behaviour:
+    
     init_blackboard()
 
-    # add parallel to root
-    root.add_child(baseNodes)
+    perception_pipeline = Parallel(
+        name="Perception Pipeline",
+        policy=py_trees.common.ParallelPolicy.SuccessOnAll(synchronise=False),
+        children=[
+            ImageListener(),
+        ],
+    )
+
+    control_pipeline = Sequence(
+        name="Control Pipeline",
+        memory=True,
+        children=[
+            CheckLineDetected(),
+            LineFollower(),
+        ],
+    )
+
+    base_nodes = Parallel(
+        name="Base Nodes",
+        policy=py_trees.common.ParallelPolicy.SuccessOnAll(synchronise=False),
+        children=[
+            perception_pipeline,
+            control_pipeline,
+        ],
+    )
+
+    root = Parallel(
+        name="root",
+        policy=py_trees.common.ParallelPolicy.SuccessOnAll(synchronise=False),
+        children=[base_nodes],
+    )
+
     return root
-
-
-def init_blackboard():
-    blackboard = Blackboard()
-    blackboard.set("follow_line", True)
-    blackboard.set("yellow_counter", 0)
-    blackboard.set("follow_line_white", True)
-    blackboard.set("em_stop", False)
-    blackboard.set("disable_sign_detection", False)
-
 
 def post_tick_handler(tree: py_trees.trees.BehaviourTree) -> None:
     print(tree.root.status)
     if tree.root.status == py_trees.common.Status.SUCCESS:
-        console.loginfo("tree succesfully finished")
+        console.loginfo("Behavior Tree erfolgreich abgeschlossen.")
         tree.shutdown()
         rclpy.try_shutdown()
-        sys.exit(1)
+        sys.exit(0)
 
-
-def main():
+def main() -> None:
     rclpy.init(args=None)
+
     root = create_tree_root()
+
     tree = py_trees_ros.trees.BehaviourTree(
         root=root,
         unicode_tree_debug=True,
     )
-
     tree.add_post_tick_handler(post_tick_handler)
 
     try:
-        tree.setup(node_name="autorace_template", timeout=15.0)
+        tree.setup(node_name="autorace_line_follower", timeout=15.0)
     except py_trees_ros.exceptions.TimedOutError as e:
-        print(e)
+        console.logerror(f"Setup Timeout: {e}")
         tree.shutdown()
         rclpy.try_shutdown()
         sys.exit(1)
@@ -78,8 +105,6 @@ def main():
         rclpy.spin(tree.node)
     except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
         pass
-        tree.shutdown()
-        rclpy.shutdown()
     finally:
         tree.shutdown()
         rclpy.shutdown()

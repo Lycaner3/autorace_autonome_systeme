@@ -22,7 +22,7 @@ class SignDetection(pt.behaviour.Behaviour):
         self.blackboard = Blackboard()
 
         # load reference images
-        dir_path = get_package_share_directory("autorace_template")
+        dir_path = get_package_share_directory("autorace_autonome_systeme")
         self.reference_images = {
             "construct1": cv2.imread(f"{dir_path}/reference_images/construct_side.png"),
             "construct2": cv2.imread(

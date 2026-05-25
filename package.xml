@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>autorace_template</name>
+  <name>autorace_autonome_systeme</name>
   <version>0.0.0</version>
   <description>TBD</description>
   <maintainer email="distlab.eti@hochschule-stralsund.de">Distlab</maintainer>

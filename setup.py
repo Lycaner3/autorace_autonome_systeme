@@ -15,14 +15,15 @@ setup(
     ],
     install_requires=["setuptools"],
     zip_safe=True,
-    maintainer="Jan Schmidt", "Jonas Ehrich"
-    maintainer_email="jan.schmidt@hochschule-stralsund.de", "jonas.ehrich@hochschule-stralsund.de"
+    maintainer="Jan Schmidt, Jonas Ehrich",
+    maintainer_email="jan.schmidt@hochschule-stralsund.de, jonas.ehrich@hochschule-stralsund.de",
     description="TBD",
     license="TBD",
     tests_require=["pytest"],
     entry_points={
         "console_scripts": [
             "start = autorace.main:main",
+            "traffic_light = autorace.traffic_light_main:main",
         ],
     },
 )

@@ -1,6 +1,6 @@
 # VERSION 2025
 # Created based on line detection algroithm initialy created by Torsten Wieck for Distlab 2023
-# Updated and optimized by Jason Schnurbusch <jason.schnurbusch@hochschule-stralsund.de>
+# Updated and optimized by Jason Schnurbusch <jason.schnurbusch@hochschule-stralsund.de>, slight changes to update in order to stop at red traffic light 
 
 import math
 from typing import cast
@@ -71,12 +71,12 @@ class LineFollower(py_trees.behaviour.Behaviour):
 
         cmd_vel_data = Twist()
 
-        # check if follow_line is deaktivated or emergency stop is set
-        if not (
-            self.blackboard.get("follow_line") and self.stop_published
-        ) or self.blackboard.get("em_stop"):
-            self.feedback_message = ""
-            self.stop_published = True
+        # check if follow_line is deaktivated or emergency stop is set 
+        if not self.blackboard.get("follow_line") or self.blackboard.get("em_stop"):
+            cmd_vel_data.linear  = Vector3(x=0.0, y=0.0, z=0.0)
+            cmd_vel_data.angular = Vector3(x=0.0, y=0.0, z=0.0)
+            self.publisher.publish(cmd_vel_data)
+            self.feedback_message = "Gestoppt"
             return Status.RUNNING
 
         self.blackboard.set("yellow_counter", 0)

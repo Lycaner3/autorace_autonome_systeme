@@ -37,6 +37,9 @@ class SignDetection(pt.behaviour.Behaviour):
             "park1": cv2.imread(f"{dir_path}/reference_images/parking.png"),
             "park2": cv2.imread(f"{dir_path}/reference_images/parking2.png"),
             "park3": cv2.imread(f"{dir_path}/reference_images/parking3.png"),
+            "traffic_light_gazebo1": cv2.imread(f"{dir_path}/reference_images/traffic_light_gazebo.png"),
+            "traffic_light_gazebo2": cv2.imread(f"{dir_path}/reference_images/traffic_light_gazebo.png"),
+            "traffic_light_gazebo3": cv2.imread(f"{dir_path}/reference_images/traffic_light_gazebo.png"),
         }
 
         self.min_match_count = 5

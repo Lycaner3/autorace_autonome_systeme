@@ -1,8 +1,8 @@
 """
-Diese Klasse baut den Behavior Tree für das Verhalten des Roboters. Momenten umfasst dies das erkennen und folgen der Linien in der Umgebung.
+Diese Klasse baut den Behavior Tree für das Verhalten des Roboters. Momenten umfasst dies das erkennen und folgen der Linien in der Umgebung, sowie die Ampelerkennung.
 @author: Jonas Ehrich
 @date: 25.05.2026
-@change: 25.05.2026
+@change: 27.05.2026
 @ide: PyCharm, ROS2, Gazebo
 """
 
@@ -18,6 +18,7 @@ from py_trees.composites import Parallel, Sequence
 from autorace.line_follower import ImageListener, LineFollower
 from autorace.sign_detection import SignDetection
 from autorace.behavior_tree.check_line_detected import CheckLineDetected
+from autorace.traffic_light import TrafficLightDetection
 
 
 
@@ -30,7 +31,7 @@ def init_blackboard() -> None:
     bb.set("em_stop", False)
     bb.set("disable_sign_detection", False)
 
-""" Erzeugung des Behavior Trees für die Linienverfolgung. """
+""" Erzeugung des Behavior Trees für den Kurs. """
 def create_tree_root() -> py_trees.behaviour.Behaviour:
     
     init_blackboard()
@@ -40,6 +41,7 @@ def create_tree_root() -> py_trees.behaviour.Behaviour:
         policy=py_trees.common.ParallelPolicy.SuccessOnAll(synchronise=False),
         children=[
             ImageListener(),
+            TrafficLightDetection(),
         ],
     )
 

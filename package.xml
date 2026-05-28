@@ -4,7 +4,7 @@
   <name>autorace_autonome_systeme</name>
   <version>0.0.0</version>
   <description>TBD</description>
-  <maintainer email="distlab.eti@hochschule-stralsund.de">Distlab</maintainer>
+  <maintainer email="jonas.ehrich@hochschule-stralsund.de">Jonas Ehrich</maintainer>
   <license>TBD</license>
 
   <depend>rclpy</depend>

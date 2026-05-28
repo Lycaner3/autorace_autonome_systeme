@@ -25,18 +25,22 @@ GREEN_LOWER = np.array([40,  80,  80])
 GREEN_UPPER = np.array([90, 255, 255])
 
 # Definierung des ROI für die Ampel
-ROI_X1 = 0.3
-ROI_X2 = 0.8
-ROI_Y1 = 0.0
+ROI_X1 = 0.6
+ROI_X2 = 0.68
+ROI_Y1 = 0.35
 ROI_Y2 = 0.6
 
 # Parameter für Kreisradius, mindestfarbanteil und den Grenzwert für fremdfarbige Pixel
-CIRCLE_MIN_RADIUS = 2
+CIRCLE_MIN_RADIUS = 1
 CIRCLE_MAX_RADIUS = 50
 
 MIN_COLOR_FILL_RATIO = 0.15
 
 MAX_OTHER_COLOR_RATIO = 0.20
+
+#Parameter für das abwarten nachdem das letzte Mal eine rote Ampel gesehen wurde, bevor der Bot weiterfährt
+
+NO_LIGHT_TICKS_UNTIL_GO = 2
 
 
 class TrafficLightDetection(py_trees.behaviour.Behaviour):
@@ -50,6 +54,7 @@ class TrafficLightDetection(py_trees.behaviour.Behaviour):
         self.last_command: str = ""
         self.wait_ticks: int = 3
         self.ticks_until_next: int = 0
+        self.no_light_counter: int = 0
 
     def setup(self, **kwargs):
         try:
@@ -112,10 +117,13 @@ class TrafficLightDetection(py_trees.behaviour.Behaviour):
         circles = self._find_circles(roi)
 
         if circles is None:
+            self.no_light_counter += 1
             self._draw_debug(roi, red_mask, green_mask, None, 0, 0)
-            return "BOT_GO"
+            if self.no_light_counter >= NO_LIGHT_TICKS_UNTIL_GO:
+                return "BOT_GO"
+            return self.last_command if self.last_command else "BOT_GO"
 
-        # Nur Kreise akzeptieren die ausreichend Farbfüllung haben
+        # Nur Kreise akzeptieren die eine ausreichende Farbfüllung haben
         valid_circles, red_pixels, green_pixels = self._filter_by_color_fill(
             circles, red_mask, green_mask, roi.shape
         )
@@ -123,7 +131,13 @@ class TrafficLightDetection(py_trees.behaviour.Behaviour):
         self._draw_debug(roi, red_mask, green_mask, valid_circles, red_pixels, green_pixels)
 
         if valid_circles is None:
-            return "BOT_GO"
+            self.no_light_counter += 1
+            if self.no_light_counter >= NO_LIGHT_TICKS_UNTIL_GO:
+                return "BOT_GO"
+            return self.last_command if self.last_command else "BOT_GO"
+
+        # Zurücksetzen des Zählers, wenn ein valider Kreis erkannt wird
+        self.no_light_counter = 0
 
         return "BOT_STOP" if red_pixels >= green_pixels else "BOT_GO"
 
@@ -145,7 +159,7 @@ class TrafficLightDetection(py_trees.behaviour.Behaviour):
         )
         return circles
 
-""" Akzeptiert den Kreise, die großflächig rot oder grün sind und nur wenige fremdfarbige Pixel enthalten. """
+   # Akzeptiert den Kreise, die großflächig rot oder grün sind und nur wenige fremdfarbige Pixel enthalten.
     def _filter_by_color_fill(self, circles, red_mask, green_mask, shape):
         best_circle = None
         best_red = 0

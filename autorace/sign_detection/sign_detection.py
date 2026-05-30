@@ -40,6 +40,13 @@ class SignDetection(pt.behaviour.Behaviour):
             "traffic_light_gazebo1": cv2.imread(f"{dir_path}/reference_images/traffic_light_gazebo.png"),
             "traffic_light_gazebo2": cv2.imread(f"{dir_path}/reference_images/traffic_light_gazebo.png"),
             "traffic_light_gazebo3": cv2.imread(f"{dir_path}/reference_images/traffic_light_gazebo.png"),
+            "left1": cv2.imread(f"{dir_path}/reference_images/left.png"),
+            "left2": cv2.imread(f"{dir_path}/reference_images/left2.png"),
+            "right1": cv2.imread(f"{dir_path}/reference_images/right.png"),
+            "right2": cv2.imread(f"{dir_path}/reference_images/right2.png"),
+            "intersec1": cv2.imread(f"{dir_path}/reference_images/intersec.png"),
+            "intersec2": cv2.imread(f"{dir_path}/reference_images/intersec2.png"),
+            "intersec3": cv2.imread(f"{dir_path}/reference_images/intersec3.png"),
         }
 
         self.min_match_count = 5

@@ -2,7 +2,7 @@
 Diese Klasse stellt die Ampelerkennung, momentan primär für die Gazebo Ampel @todo ist es dies noch für die Laborumgebung zu erweitern. Dafür wird per HSV-Farbmaske der Rot- und Grünanteil der Ampel ausgewertet, nachdem diese per Referenzbildmatching erkannt wurde. Basierend auf dem Ergebnis der Erkennung wird mittels BOT_STOP oder BOT_GO auf /move_command zugegriffen. Wird keine Ampel erkannt, so bleibt die Node zwar RUNNING, published jedoch nicht auf /move_command. Die Reaktion auf /move_command läuft weiterhin über den LineFollower.
 @author: Jonas Ehrich
 @date: 26.05.2026
-@change: 28.05.2026
+@change: 30.05.2026
 @ide: PyCharm, ROS2, Gazebo
 """
 
@@ -74,6 +74,11 @@ class TrafficLightDetection(py_trees.behaviour.Behaviour):
     def update(self) -> common.Status:
         if self.cv_image is None:
             self.feedback_message = "Warte auf Kamerabild …"
+            return common.Status.RUNNING
+            
+        # Deaktiviert Ampelerkennung sobald das Kreuzungschild erkannt wurde
+        if self.blackboard.get("disable_traffic_light_detection"):
+            self.feedback_message = "Deaktiviert (Kreuzung)"
             return common.Status.RUNNING
 
         if self.ticks_until_next > 0:

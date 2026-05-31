@@ -8,8 +8,9 @@ from cv_bridge import CvBridge
 from py_trees import common
 from py_trees.blackboard import Blackboard
 from sensor_msgs.msg import Image
+from std_msgs.msg import String
 
-
+#Wofür ist diese enum gut? Wird nirgendswo genutzt, im Lab fragen,ob sie gelöscht werden kann.
 class SignType(enum.Enum):
     BARRIER = "barrier"
     TRAIN = "train"
@@ -25,15 +26,8 @@ class SignDetection(pt.behaviour.Behaviour):
         dir_path = get_package_share_directory("autorace_autonome_systeme")
         self.reference_images = {
             "construct1": cv2.imread(f"{dir_path}/reference_images/construct_side.png"),
-            "construct2": cv2.imread(
-                f"{dir_path}/reference_images/construct_side2.png"
-            ),
-            "construct3": cv2.imread(
-                f"{dir_path}/reference_images/construct_side3.png"
-            ),
-            # "train1": cv2.imread("%s/reference_images/train.png" % dir_path),
-            # "train2": cv2.imread("%s/reference_images/train2.png" % dir_path),
-            # "train3": cv2.imread("%s/reference_images/train3.png" % dir_path),
+            "construct2": cv2.imread(f"{dir_path}/reference_images/construct_side2.png"),
+            "construct3": cv2.imread(f"{dir_path}/reference_images/construct_side3.png"),
             "park1": cv2.imread(f"{dir_path}/reference_images/parking.png"),
             "park2": cv2.imread(f"{dir_path}/reference_images/parking2.png"),
             "park3": cv2.imread(f"{dir_path}/reference_images/parking3.png"),
@@ -44,14 +38,23 @@ class SignDetection(pt.behaviour.Behaviour):
             "left2": cv2.imread(f"{dir_path}/reference_images/left2.png"),
             "right1": cv2.imread(f"{dir_path}/reference_images/right.png"),
             "right2": cv2.imread(f"{dir_path}/reference_images/right2.png"),
-            "intersec1": cv2.imread(f"{dir_path}/reference_images/intersec.png"),
-            "intersec2": cv2.imread(f"{dir_path}/reference_images/intersec2.png"),
-            "intersec3": cv2.imread(f"{dir_path}/reference_images/intersec3.png"),
+            "intersection1": cv2.imread(f"{dir_path}/reference_images/intersec.png"),
+            "intersection2": cv2.imread(f"{dir_path}/reference_images/intersec2.png"),
+            "intersection3": cv2.imread(f"{dir_path}/reference_images/intersec3.png"),
         }
 
-        self.min_match_count = 5
-        self.wait_ticks = 5
+        self.min_match_count = 7
+        self.wait_ticks = 9
         self.ticks = self.wait_ticks
+        
+        # Variable die sicherstellt, dass nur einmal pro Kreuzung ein rechts/links Schild erkannt wird
+        self._direction_sent = False
+        # Variable die sicherstellt, dass "intersection" nur einmal published wird
+        self._intersection_sent = False
+
+        # Variuable für Reset Ticks
+        self._reset_ticks = 300
+        self._reset_counter = 0
 
     def setup(self, **kwargs):
         try:
@@ -66,16 +69,30 @@ class SignDetection(pt.behaviour.Behaviour):
         self.image_sub = self.node.create_subscription(
             Image, "/camera/image_raw", self.image_callback, 10
         )
+        self.sign_publisher = self.node.create_publisher(
+            String, "/detected_traffic_sign", 10
+        )
         self.cv_bridge = CvBridge()
         self.cv_image = None
         self.last_found_sign = ""
 
     def update(self):
-        if self.blackboard.get(disable_sign_detection):
+        if self.blackboard.get("disable_sign_detection"):
             return common.Status.RUNNING
 
         current_image = self.cv_image
-        # sign detectiong only every 5 images
+        
+        if current_image is None:
+            return common.Status.RUNNING
+            
+        # Nach dem Abbiegen wird nach X Ticks automatisch zurück auf follow_white geschaltet umd Fehler zu vermeiden
+        if self._reset_counter > 0:
+            self._reset_counter -= 1
+            if self._reset_counter == 0:
+                self.blackboard.set("follow_line_white", True)
+                self._direction_sent = False
+
+        # sign detectiong only every 7 images
         if self.ticks > 0:
             self.ticks -= 1
             return common.Status.RUNNING
@@ -88,24 +105,52 @@ class SignDetection(pt.behaviour.Behaviour):
             if detected_sign is not None:
                 # remove last char from string
                 self.last_found_sign = detected_sign[:-1]
+                
+                # Blackboard-Zustand für is_at_intersection updaten
+                if self.last_found_sign == "intersection" and not self._intersection_sent:
+                    self.blackboard.set("is_at_intersection", True)
+                    self.blackboard.set("disable_traffic_light_detection", True)
+                    self._direction_sent = False
+                    self._intersection_sent = True
+                    msg = String()
+                    msg.data = self.last_found_sign
+                    self.sign_publisher.publish(msg)
 
-        # Output image of found Sign
+                elif self.last_found_sign in ("left", "right") and not self._direction_sent:
+                    # Richtung nur einmal pro Kreuzung publishen
+                    msg = String()
+                    msg.data = self.last_found_sign
+                    self.sign_publisher.publish(msg)
+                    self.blackboard.set("is_at_intersection", False)
+                    self._direction_sent = True
+                    self._intersection_sent = False  
+                    self._reset_counter = self._reset_ticks
 
+                elif self.last_found_sign not in ("left", "right", "intersection"):
+                    # Andere Schilder immer publishen
+                    msg = String()
+                    msg.data = self.last_found_sign
+                    self.sign_publisher.publish(msg)
+
+        # Output image of found Sign, angepasst für dauerhafte Sichtbarkeit des ROI
+        h, w = current_image.shape[:2]
+        roi_debug = current_image[0: h // 2, w // 6: w * 5 // 6]
+        resize_img = cv2.resize(roi_debug, (800, 600))
+        
         if self.last_found_sign is not None:
             # show video stream with found point
-            resize_img = cv2.resize(current_image, (800, 600))
             cv2.putText(
                 resize_img,
                 self.last_found_sign,
                 (25, 50),
                 fontFace=cv2.FONT_HERSHEY_SIMPLEX,
                 fontScale=1.5,
-                color=(0, 0, 0),
+                color=(0, 255, 0),
                 thickness=4,
                 lineType=3,
             )
-            cv2.imshow("Sign Detection", resize_img)
-            cv2.waitKey(1)
+        cv2.imshow("Sign Detection", resize_img)
+        cv2.waitKey(1)
 
         return common.Status.RUNNING
 
@@ -124,14 +169,21 @@ class SignDetection(pt.behaviour.Behaviour):
 
         # Define ROI
         h, w = image.shape[:2]
-        # roi = image[h // 4:3 * h // 4, w // 4:3 * w // 4] #ROI in the center of the image
-        roi = image[h // 4 : 3 * h // 4, w // 4 : w]  # ROI in center right of the image
+        # ROI ist die obere Bildhälfte und mittlere zwei drittel, da Schilder in Gazebo rechts mittig oder links sein können
+        roi = image[0: h // 2, w // 6: w * 5 // 6]
 
         # For loop for every reference image
         for sign_name, reference_image in self.reference_images.items():
-            # Detection with SIFT
+            # Detection with SIFT, addon eines Schutzes gegen leere Übergaben
+            if reference_image is None:
+                continue
+                
             kp1, des1 = sift.detectAndCompute(reference_image, None)
             kp2, des2 = sift.detectAndCompute(roi, None)
+            
+            #Schutz gegen FLANN Absturz, wenn nicht genug Matches vorliegen
+            if des1 is None or des2 is None or len(des1) < 2 or len(des2) < 2:
+                continue
 
             # Matching with FLANN
             FLANN_INDEX_KDTREE = 1
@@ -142,6 +194,10 @@ class SignDetection(pt.behaviour.Behaviour):
 
             # Filter matches using the Lowe's ratio test
             good_matches = [m for m, n in matches if m.distance < 0.7 * n.distance]
+            
+            # Debug Info, wie viele Matches gefunden wurden
+            if len(good_matches) > 0:
+                print(f"[SignDetection] {sign_name}: {len(good_matches)} gute Matches")
 
             # If enough good matches, estimate homography
             # print(len(good_matches))
@@ -154,21 +210,16 @@ class SignDetection(pt.behaviour.Behaviour):
                 ).reshape(-1, 1, 2)
 
                 M, mask = cv2.findHomography(src_pts, dst_pts, cv2.RANSAC, 5.0)
-                matchesMask = mask.ravel().tolist()
                 # print(len(M))
-
+    
                 if M is not None:
-                    # Paint matches into the image
+                    matchesMask = mask.ravel().tolist()
                     for i, match in enumerate(good_matches):
                         if matchesMask[i]:
-                            # Get coordinates
-                            (x1, y1) = kp1[match.queryIdx].pt
                             (x2, y2) = kp2[match.trainIdx].pt
-
-                            # Paint matches
                             cv2.circle(
                                 image,
-                                (int(x2 + w // 4), int(y2 + h // 4)),
+                                (int(x2), int(y2)),
                                 5,
                                 (0, 255, 0),
                                 2,

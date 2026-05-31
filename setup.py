@@ -23,7 +23,7 @@ setup(
     entry_points={
         "console_scripts": [
             "start = autorace.main:main",
-            "traffic_light = autorace.traffic_light_main:main",
+            "debug = autorace.debug_main:main",
         ],
     },
 )

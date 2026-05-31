@@ -92,7 +92,7 @@ class SignDetection(pt.behaviour.Behaviour):
                 self.blackboard.set("follow_line_white", True)
                 self._direction_sent = False
 
-        # sign detectiong only every 7 images
+        # sign detectiong only every 9 images
         if self.ticks > 0:
             self.ticks -= 1
             return common.Status.RUNNING

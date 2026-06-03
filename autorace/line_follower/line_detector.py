@@ -346,12 +346,12 @@ class ImageListener(py_trees.behaviour.Behaviour):
             s_min = 0
             s_max = 255
         else:
-            h_min = 20
-            h_max = 50
-            l_min = 40
-            l_max = 100
-            s_min = 0
-            s_max = 255
+            h_min = 20 #20
+            h_max = 200 #50
+            l_min = 40 #40
+            l_max = 200 #100
+            s_min = 10 #0
+            s_max = 50 #255
 
         indices = numpy.where(line_image != [0])
 

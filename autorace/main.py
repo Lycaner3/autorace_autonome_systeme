@@ -1,8 +1,8 @@
 """
-Diese Klasse baut den Behavior Tree für das Verhalten des Roboters. Momenten umfasst dies das erkennen und folgen der Linien in der Umgebung, sowie die Ampelerkennung und die Kreuzung.
+Diese Klasse baut den Behavior Tree für das Verhalten des Roboters. Momenten umfasst dies das erkennen und folgen der Linien in der Umgebung, sowie die Ampelerkennung.
 @author: Jonas Ehrich
 @date: 25.05.2026
-@change: 30.05.2026
+@change: 27.05.2026
 @ide: PyCharm, ROS2, Gazebo
 """
 
@@ -16,10 +16,10 @@ from py_trees.blackboard import Blackboard
 from py_trees.composites import Parallel, Sequence
 
 from autorace.line_follower import ImageListener, LineFollower
-from autorace.sign_detection import SignDetection
+from autorace.sign_detection import SignDetection, DirectionSignDetection
 from autorace.behavior_tree.check_line_detected import CheckLineDetected
+from autorace.behavior_tree.turn_to_yellow_line import TurnToYellowLine
 from autorace.traffic_light import TrafficLightDetection
-
 
 
 """Belegung des Blackboards mit Startwerten."""
@@ -32,10 +32,12 @@ def init_blackboard() -> None:
     bb.set("disable_sign_detection", False)
     bb.set("is_at_intersection", False)
     bb.set("disable_traffic_light_detection", False)
+    bb.set("is_turning_left", False)
+    bb.set("last_detected_sign", "")
 
 """ Erzeugung des Behavior Trees für den Kurs. """
 def create_tree_root() -> py_trees.behaviour.Behaviour:
-    
+
     init_blackboard()
 
     perception_pipeline = Parallel(
@@ -45,14 +47,16 @@ def create_tree_root() -> py_trees.behaviour.Behaviour:
             ImageListener(),
             TrafficLightDetection(),
             SignDetection(),
+            DirectionSignDetection(),
         ],
     )
 
     control_pipeline = Sequence(
         name="Control Pipeline",
-        memory=True,
+        memory=False,
         children=[
             CheckLineDetected(),
+            TurnToYellowLine(),
             LineFollower(),
         ],
     )

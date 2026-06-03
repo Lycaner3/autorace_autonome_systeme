@@ -1,11 +1,12 @@
 """
-Diese Klasse baut einen zweiten kleinen Behavior Tree für das Debugging. Dies umfasst momentan die
- Ampelerkennug und die Schildererkennung für die Kreuzung. Dies unterstützt
-beim gezielten Testen der Module und erspart das vollständige Ausführen des main Behavior Trees
-und entsprechendes Neustarten der Gazebo Installation nach jedem Test.
+Debug-Start: Kamera, Ampelerkennung, Schilderkennung und Richtungserkennung
+ohne Fahrtregelung.
+
+Start: ros2 run autorace_autonome_systeme debug
+
 @author: Jonas Ehrich
 @date: 28.05.2026
-@change: 30.05.2026
+@change: 03.06.2026
 @ide: PyCharm, ROS2, Gazebo
 """
 
@@ -15,18 +16,20 @@ import py_trees
 import py_trees.console as console
 import py_trees_ros.trees
 import rclpy
-from py_trees.composites import Parallel
 from py_trees.blackboard import Blackboard
+from py_trees.composites import Parallel
 
 from autorace.line_follower import ImageListener
 from autorace.traffic_light import TrafficLightDetection
-from autorace.sign_detection import SignDetection
+from autorace.sign_detection import SignDetection, DirectionSignDetection
 
 
 def init_blackboard() -> None:
     bb = Blackboard()
     bb.set("disable_sign_detection", False)
     bb.set("is_at_intersection", False)
+    bb.set("disable_traffic_light_detection", False)
+    bb.set("last_detected_sign", "")
 
 
 def create_tree_root() -> py_trees.behaviour.Behaviour:
@@ -38,6 +41,7 @@ def create_tree_root() -> py_trees.behaviour.Behaviour:
             ImageListener(),
             TrafficLightDetection(),
             SignDetection(),
+            DirectionSignDetection(),
         ],
     )
     return root

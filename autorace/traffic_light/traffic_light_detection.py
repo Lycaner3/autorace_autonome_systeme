@@ -16,27 +16,27 @@ from sensor_msgs.msg import Image
 from std_msgs.msg import String
 
 # HSV-Farbbereiche für Rot/Grün
-RED_LOWER_1 = np.array([0,   120,  80])
-RED_UPPER_1 = np.array([10,  255, 255])
-RED_LOWER_2 = np.array([155, 120,  80])
-RED_UPPER_2 = np.array([180, 255, 255])
+RED_LOWER_1 = np.array([0,   80,  50]) #np.array([0,   120,  80])
+RED_UPPER_1 = np.array([10,   255,  255]) #np.array([10,  255, 255])
+RED_LOWER_2 = np.array([155,   80,  50]) #np.array([155, 120,  80])
+RED_UPPER_2 = np.array([180,   255,  255]) #np.array([180, 255, 255])
 
-GREEN_LOWER = np.array([40,  80,  80])
-GREEN_UPPER = np.array([90, 255, 255])
+GREEN_LOWER = np.array([55,   150,  150]) #np.array([55,  100,  80])
+GREEN_UPPER = np.array([85,   255,  255]) #np.array([85, 255, 255])
 
 # Definierung des ROI für die Ampel
-ROI_X1 = 0.6
-ROI_X2 = 0.68
-ROI_Y1 = 0.35
-ROI_Y2 = 0.6
+ROI_X1 = 0.5
+ROI_X2 = 1.0
+ROI_Y1 = 0.0
+ROI_Y2 = 0.5
 
 # Parameter für Kreisradius, mindestfarbanteil und den Grenzwert für fremdfarbige Pixel
 CIRCLE_MIN_RADIUS = 1
-CIRCLE_MAX_RADIUS = 50
+CIRCLE_MAX_RADIUS = 80 #50
 
-MIN_COLOR_FILL_RATIO = 0.15
+MIN_COLOR_FILL_RATIO = 0.10#0.15
 
-MAX_OTHER_COLOR_RATIO = 0.20
+MAX_OTHER_COLOR_RATIO = 0.30#0.20
 
 #Parameter für das abwarten nachdem das letzte Mal eine rote Ampel gesehen wurde, bevor der Bot weiterfährt
 
@@ -157,8 +157,8 @@ class TrafficLightDetection(py_trees.behaviour.Behaviour):
             cv2.HOUGH_GRADIENT,
             dp=1.0,
             minDist=8,
-            param1=50,
-            param2=12,
+            param1=30, #50
+            param2=8, #12
             minRadius=CIRCLE_MIN_RADIUS,
             maxRadius=CIRCLE_MAX_RADIUS,
         )

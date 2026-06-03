@@ -1,1 +1,2 @@
 from .sign_detection import SignDetection as SignDetection
+from .direction_sign_detection import DirectionSignDetection as DirectionSignDetection

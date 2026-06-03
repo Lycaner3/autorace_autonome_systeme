@@ -34,17 +34,15 @@ class SignDetection(pt.behaviour.Behaviour):
             "traffic_light_gazebo1": cv2.imread(f"{dir_path}/reference_images/traffic_light_gazebo.png"),
             "traffic_light_gazebo2": cv2.imread(f"{dir_path}/reference_images/traffic_light_gazebo.png"),
             "traffic_light_gazebo3": cv2.imread(f"{dir_path}/reference_images/traffic_light_gazebo.png"),
-            "left1": cv2.imread(f"{dir_path}/reference_images/left.png"),
-            "left2": cv2.imread(f"{dir_path}/reference_images/left2.png"),
-            "right1": cv2.imread(f"{dir_path}/reference_images/right.png"),
-            "right2": cv2.imread(f"{dir_path}/reference_images/right2.png"),
+            # left/right werden von DirectionSignDetection per Farbanalyse erkannt
+            # und sind daher hier nicht mehr aufgeführt
             "intersection1": cv2.imread(f"{dir_path}/reference_images/intersec.png"),
             "intersection2": cv2.imread(f"{dir_path}/reference_images/intersec2.png"),
             "intersection3": cv2.imread(f"{dir_path}/reference_images/intersec3.png"),
         }
 
-        self.min_match_count = 7
-        self.wait_ticks = 9
+        self.min_match_count = 10
+        self.wait_ticks = 5
         self.ticks = self.wait_ticks
         
         # Variable die sicherstellt, dass nur einmal pro Kreuzung ein rechts/links Schild erkannt wird
@@ -92,7 +90,7 @@ class SignDetection(pt.behaviour.Behaviour):
                 self.blackboard.set("follow_line_white", True)
                 self._direction_sent = False
 
-        # sign detectiong only every 9 images
+        # sign detectiong only every 5 images
         if self.ticks > 0:
             self.ticks -= 1
             return common.Status.RUNNING
@@ -110,38 +108,34 @@ class SignDetection(pt.behaviour.Behaviour):
                 if self.last_found_sign == "intersection" and not self._intersection_sent:
                     self.blackboard.set("is_at_intersection", True)
                     self.blackboard.set("disable_traffic_light_detection", True)
+                    self.blackboard.set("last_detected_sign", "intersection")
                     self._direction_sent = False
                     self._intersection_sent = True
                     msg = String()
                     msg.data = self.last_found_sign
                     self.sign_publisher.publish(msg)
 
-                elif self.last_found_sign in ("left", "right") and not self._direction_sent:
-                    # Richtung nur einmal pro Kreuzung publishen
-                    msg = String()
-                    msg.data = self.last_found_sign
-                    self.sign_publisher.publish(msg)
-                    self.blackboard.set("is_at_intersection", False)
-                    self._direction_sent = True
-                    self._intersection_sent = False  
-                    self._reset_counter = self._reset_ticks
-
                 elif self.last_found_sign not in ("left", "right", "intersection"):
-                    # Andere Schilder immer publishen
+                    self.blackboard.set("last_detected_sign", self.last_found_sign)
                     msg = String()
                     msg.data = self.last_found_sign
                     self.sign_publisher.publish(msg)
 
         # Output image of found Sign, angepasst für dauerhafte Sichtbarkeit des ROI
-        h, w = current_image.shape[:2]
-        roi_debug = current_image[0: h // 2, w // 6: w * 5 // 6]
-        resize_img = cv2.resize(roi_debug, (800, 600))
-        
-        if self.last_found_sign is not None:
-            # show video stream with found point
+        resize_img = cv2.resize(current_image, (800, 600))
+        roi_y = int(600 // 2)
+        roi_x1 = int(800 // 6)
+        roi_x2 = int(800 * 5 // 6)
+        cv2.line(resize_img, (0, roi_y), (800, roi_y), (0, 255, 255), 2)
+        cv2.line(resize_img, (roi_x1, 0), (roi_x1, roi_y), (0, 255, 255), 2)
+        cv2.line(resize_img, (roi_x2, 0), (roi_x2, roi_y), (0, 255, 255), 2)
+
+        # Zeigt sowohl SIFT-Erkennung als auch Richtungserkennung
+        display_sign = self.blackboard.get("last_detected_sign") or ""
+        if display_sign:
             cv2.putText(
                 resize_img,
-                self.last_found_sign,
+                display_sign,
                 (25, 50),
                 fontFace=cv2.FONT_HERSHEY_SIMPLEX,
                 fontScale=1.5,

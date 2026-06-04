@@ -51,7 +51,7 @@ class SignDetection(pt.behaviour.Behaviour):
         self._intersection_sent = False
 
         # Variuable für Reset Ticks
-        self._reset_ticks = 300
+        self._reset_ticks = 200
         self._reset_counter = 0
 
     def setup(self, **kwargs):
@@ -114,12 +114,18 @@ class SignDetection(pt.behaviour.Behaviour):
                     msg = String()
                     msg.data = self.last_found_sign
                     self.sign_publisher.publish(msg)
+                    
 
                 elif self.last_found_sign not in ("left", "right", "intersection"):
                     self.blackboard.set("last_detected_sign", self.last_found_sign)
                     msg = String()
                     msg.data = self.last_found_sign
                     self.sign_publisher.publish(msg)
+                    # Baustelle → zurück auf weiße Linie
+                    if self.last_found_sign == "construct":
+                        self.blackboard.set("follow_line_white", True)
+                        self.blackboard.set("must_follow_yellow", False)
+                    
 
         # Output image of found Sign, angepasst für dauerhafte Sichtbarkeit des ROI
         resize_img = cv2.resize(current_image, (800, 600))

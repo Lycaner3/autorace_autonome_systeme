@@ -73,7 +73,7 @@ class DirectionSignDetection(py_trees.behaviour.Behaviour):
         self.ticks = self.wait_ticks
         # Reset-Counter: nach dem Abbiegen zurück auf weiße Linie
         # Bei 100ms Tick-Rate: 30 Ticks ≈ 3 Sekunden
-        self._reset_ticks = 900
+        self._reset_ticks = 30
         self._reset_counter = 0
 
     def setup(self, **kwargs):
@@ -113,6 +113,7 @@ class DirectionSignDetection(py_trees.behaviour.Behaviour):
             self._reset_counter -= 1
             if self._reset_counter == 0:
                 self.blackboard.set("follow_line_white", True)
+                self.blackboard.set("must_follow_yellow", False)
                 self._direction_sent = False
 
         # Throttle: nur alle wait_ticks Ticks auswerten
@@ -132,9 +133,12 @@ class DirectionSignDetection(py_trees.behaviour.Behaviour):
             self.blackboard.set("is_at_intersection", False)
             self.blackboard.set("last_detected_sign", direction)
             self._reset_counter = self._reset_ticks
-            # Bei links: TurnToYellowLine aktivieren
+            # Drehung in entsprechende Richtung starten
             if direction == "left":
                 self.blackboard.set("is_turning_left", True)
+                self.blackboard.set("must_follow_yellow", True)
+            elif direction == "right":
+                self.blackboard.set("is_turning_right", True)
             self.feedback_message = f"Richtung erkannt: {direction}"
         else:
             self.feedback_message = "Suche Richtungsschild …"

@@ -19,6 +19,7 @@ from autorace.line_follower import ImageListener, LineFollower
 from autorace.sign_detection import SignDetection, DirectionSignDetection
 from autorace.behavior_tree.check_line_detected import CheckLineDetected
 from autorace.behavior_tree.turn_to_yellow_line import TurnToYellowLine
+from autorace.behavior_tree.search_yellow_line import SearchYellowLine
 from autorace.traffic_light import TrafficLightDetection
 
 
@@ -33,6 +34,8 @@ def init_blackboard() -> None:
     bb.set("is_at_intersection", False)
     bb.set("disable_traffic_light_detection", False)
     bb.set("is_turning_left", False)
+    bb.set("is_turning_right", False)
+    bb.set("must_follow_yellow", False)
     bb.set("last_detected_sign", "")
 
 """ Erzeugung des Behavior Trees für den Kurs. """
@@ -57,6 +60,7 @@ def create_tree_root() -> py_trees.behaviour.Behaviour:
         children=[
             CheckLineDetected(),
             TurnToYellowLine(),
+            SearchYellowLine(),
             LineFollower(),
         ],
     )

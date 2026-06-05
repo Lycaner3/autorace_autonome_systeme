@@ -28,7 +28,7 @@ from py_trees.common import Status
 from std_msgs.msg import Int64MultiArray
 
 
-SEARCH_ANGULAR_SPEED = 0.2
+SEARCH_ANGULAR_SPEED = 0.1
 SEARCH_LINEAR_SPEED  = 0.0
 
 

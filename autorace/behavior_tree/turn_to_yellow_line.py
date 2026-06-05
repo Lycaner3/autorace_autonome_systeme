@@ -30,10 +30,10 @@ from std_msgs.msg import Int64MultiArray
 
 # Anzahl Ticks die der Roboter anhält bevor er zu drehen beginnt
 # Bei 100ms Tick-Rate: 10 Ticks = 1 Sekunde
-STOP_TICKS = 30
+STOP_TICKS = 15
 
 # Drehgeschwindigkeit beim Suchen der gelben Linie
-TURN_ANGULAR_SPEED = 0.1
+TURN_ANGULAR_SPEED = 0.05
 
 # Leichte Vorwärtsbewegung für sauberen Bogen (0.0 = reine Drehung auf der Stelle)
 TURN_LINEAR_SPEED = 0.0

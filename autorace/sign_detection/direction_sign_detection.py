@@ -39,24 +39,25 @@ BLUE_LOWER = np.array([100, 100,  50])
 BLUE_UPPER = np.array([130, 255, 255])
 
 # Weißer Pfeil
-WHITE_LOWER = np.array([0,   0,  180])
-WHITE_UPPER = np.array([180, 60, 255])
+WHITE_LOWER = np.array([0,   0,  140])
+WHITE_UPPER = np.array([180, 80, 255])
 
 # ---------------------------------------------------------------------------
 # Parameter
 # ---------------------------------------------------------------------------
 
-# ROI: obere Hälfte, mittlere 2/3 (analog zu sign_detection)
-ROI_Y = 0.5
-ROI_X1 = 1 / 6
-ROI_X2 = 5 / 6
+# ROI
+ROI_Y  = 0.55
+ROI_Y1 = 0.15
+ROI_X1 = 1 / 4
+ROI_X2 = 3 / 4
 
 # Kreisparameter
 CIRCLE_MIN_RADIUS = 5
 CIRCLE_MAX_RADIUS = 80
 
 # Mindestanzahl weißer Pixel im Kreis damit ein Pfeil angenommen wird
-MIN_WHITE_PIXELS = 20
+MIN_WHITE_PIXELS = 40
 
 
 class DirectionSignDetection(py_trees.behaviour.Behaviour):
@@ -154,8 +155,9 @@ class DirectionSignDetection(py_trees.behaviour.Behaviour):
 
         x1 = int(w * ROI_X1)
         x2 = int(w * ROI_X2)
+        y1 = int(h * ROI_Y1)
         y2 = int(h * ROI_Y)
-        roi = image[0:y2, x1:x2]
+        roi = image[y1:y2, x1:x2]
 
         hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
         blue_mask = cv2.inRange(hsv, BLUE_LOWER, BLUE_UPPER)

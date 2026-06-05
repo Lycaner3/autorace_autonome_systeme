@@ -42,7 +42,7 @@ class SignDetection(pt.behaviour.Behaviour):
         }
 
         self.min_match_count = 10
-        self.wait_ticks = 5
+        self.wait_ticks = 4
         self.ticks = self.wait_ticks
         
         # Variable die sicherstellt, dass nur einmal pro Kreuzung ein rechts/links Schild erkannt wird

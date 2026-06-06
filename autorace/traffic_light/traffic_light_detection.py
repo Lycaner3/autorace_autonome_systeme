@@ -1,8 +1,8 @@
 """
-Diese Klasse stellt die Ampelerkennung, momentan primär für die Gazebo Ampel @todo ist es dies noch für die Laborumgebung zu erweitern. Dafür wird per HSV-Farbmaske der Rot- und Grünanteil der Ampel ausgewertet, nachdem diese per Referenzbildmatching erkannt wurde. Basierend auf dem Ergebnis der Erkennung wird mittels BOT_STOP oder BOT_GO auf /move_command zugegriffen. Wird keine Ampel erkannt, so bleibt die Node zwar RUNNING, published jedoch nicht auf /move_command. Die Reaktion auf /move_command läuft weiterhin über den LineFollower.
+Diese Klasse stellt die Ampelerkennung. Dafür wird per HSV-Farbmaske der Rot- und Grünanteil der Ampel ausgewertet, nachdem diese per Referenzbildmatching erkannt wurde. Basierend auf dem Ergebnis der Erkennung wird mittels BOT_STOP oder BOT_GO auf /move_command zugegriffen. Wird keine Ampel erkannt, so bleibt die Node zwar RUNNING, published jedoch nicht auf /move_command. Die Reaktion auf /move_command läuft weiterhin über den LineFollower.
 @author: Jonas Ehrich
 @date: 26.05.2026
-@change: 30.05.2026
+@change: 06.06.2026
 @ide: PyCharm, ROS2, Gazebo
 """
 
@@ -25,18 +25,18 @@ GREEN_LOWER = np.array([55,   150,  150]) #np.array([55,  100,  80])
 GREEN_UPPER = np.array([85,   255,  255]) #np.array([85, 255, 255])
 
 # Definierung des ROI für die Ampel
-ROI_X1 = 0.5
-ROI_X2 = 1.0
-ROI_Y1 = 0.0
-ROI_Y2 = 0.5
+ROI_X1 = 0.6 #gazebo: 0.6 labor: 0.5
+ROI_X2 = 0.68 #gazebo: 0.68 labor: 1.0
+ROI_Y1 = 0.35 #gazebo: 0.35 labor: 0.0
+ROI_Y2 = 0.6 #gazebo: 0.6 labor: 0.5
 
 # Parameter für Kreisradius, mindestfarbanteil und den Grenzwert für fremdfarbige Pixel
 CIRCLE_MIN_RADIUS = 1
 CIRCLE_MAX_RADIUS = 80 #50
 
-MIN_COLOR_FILL_RATIO = 0.20#0.15
+MIN_COLOR_FILL_RATIO = 0.20 #0.15
 
-MAX_OTHER_COLOR_RATIO = 0.30#0.20
+MAX_OTHER_COLOR_RATIO = 0.30 #0.20
 
 #Parameter für das abwarten nachdem das letzte Mal eine rote Ampel gesehen wurde, bevor der Bot weiterfährt
 

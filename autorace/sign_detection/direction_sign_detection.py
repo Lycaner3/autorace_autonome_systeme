@@ -1,22 +1,12 @@
 """
-DirectionSignDetection
-======================
-Erkennt Links-/Rechtsabbiegen-Schilder anhand von Farbe und Pfeilrichtung.
-
-Strategie:
-  1. Blauen Kreis per HoughCircles + HSV-Maske lokalisieren
-  2. Weißen Pfeil innerhalb des Kreises maskieren
-  3. Schwerpunkt der weißen Pixel berechnen
-  4. Liegt Schwerpunkt links der Kreismitte → "left"
-     Liegt Schwerpunkt rechts der Kreismitte → "right"
-
-Ist nur aktiv wenn is_at_intersection == True, um Falscherkennungen
-auf dem restlichen Kurs zu vermeiden.
-
-Publisht auf /detected_traffic_sign, genau wie SignDetection.
+Erkennt Links-/Rechtsabbiegen-Schilder anhand von Farbe und Pfeilrichtung. Diese Klasse wurde erstellt, da die SIFT Erkennung im Labor nicht ausreichend zuverlässig lief. 
+Hierbei werden zuerst blaue Kreise mittels HoughCircles und HSV Maske gefunden und dann in der oberen Hälfte des Kreises die weißen Pixel gezählt. Sind diese eher links wird 
+'left' züruckgegeben und sind diese eher rechts wird 'right' gesendet. In Gazebo funktioniert dies nicht sauber, da die Schilder dort so gestaltet sind, dass der Pixelschwerpunkt 
+stets rechts ist. Dort müsste das ganze Schild ausgewertet werden und dann gespiegelt entschieden werden (mehr links > right, mehr rechts > left).
 
 @author: Jonas Ehrich
 @date: 03.06.2026
+@change: 04.06.2026
 @ide: PyCharm, ROS2, Gazebo
 """
 
@@ -29,10 +19,7 @@ from py_trees.blackboard import Blackboard
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
 
-
-# ---------------------------------------------------------------------------
 # HSV-Farbbereiche
-# ---------------------------------------------------------------------------
 
 # Blauer Schildhintergrund
 BLUE_LOWER = np.array([100, 100,  50])
@@ -41,10 +28,6 @@ BLUE_UPPER = np.array([130, 255, 255])
 # Weißer Pfeil
 WHITE_LOWER = np.array([0,   0,  140])
 WHITE_UPPER = np.array([180, 80, 255])
-
-# ---------------------------------------------------------------------------
-# Parameter
-# ---------------------------------------------------------------------------
 
 # ROI
 ROI_Y  = 0.55
@@ -56,7 +39,7 @@ ROI_X2 = 3 / 4
 CIRCLE_MIN_RADIUS = 5
 CIRCLE_MAX_RADIUS = 80
 
-# Mindestanzahl weißer Pixel im Kreis damit ein Pfeil angenommen wird
+# Mindestanzahl weißer Pixel, die nötig sind, damit im Kreis ein Pfeil angenommen wird
 MIN_WHITE_PIXELS = 40
 
 
@@ -72,8 +55,6 @@ class DirectionSignDetection(py_trees.behaviour.Behaviour):
         self.last_found_direction: str = ""
         self.wait_ticks = 5
         self.ticks = self.wait_ticks
-        # Reset-Counter: nach dem Abbiegen zurück auf weiße Linie
-        # Bei 100ms Tick-Rate: 30 Ticks ≈ 3 Sekunden
         self._reset_ticks = 30
         self._reset_counter = 0
 
@@ -146,9 +127,7 @@ class DirectionSignDetection(py_trees.behaviour.Behaviour):
 
         return common.Status.RUNNING
 
-    # ------------------------------------------------------------------
     # Erkennung
-    # ------------------------------------------------------------------
 
     def _detect(self, image: np.ndarray) -> str:
         h, w = image.shape[:2]
@@ -221,8 +200,7 @@ class DirectionSignDetection(py_trees.behaviour.Behaviour):
             self._draw_debug(roi, circles, best_circle, None, "zu wenig weiß")
             return ""
 
-        # Nur obere Kreishälfte auswerten – dort befindet sich der Pfeilkopf
-        # Der Pfeilschaft dominiert die untere Hälfte und verfälscht die Zählung
+        # Auswahl der oberen Kreishälfte zwecks Auswertung
         top_mask = np.zeros(roi.shape[:2], dtype=np.uint8)
         top_mask[:cy, :] = circle_mask[:cy, :]
         white_in_top = cv2.bitwise_and(white_in_circle, top_mask)
@@ -248,9 +226,7 @@ class DirectionSignDetection(py_trees.behaviour.Behaviour):
 
         return ""
 
-    # ------------------------------------------------------------------
     # Debug
-    # ------------------------------------------------------------------
 
     def _draw_debug(self, roi, circles, best_circle, cx, info):
         debug = roi.copy()

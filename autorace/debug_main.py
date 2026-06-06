@@ -1,12 +1,8 @@
 """
-Debug-Start: Kamera, Ampelerkennung, Schilderkennung und Richtungserkennung
-ohne Fahrtregelung.
-
-Start: ros2 run autorace_autonome_systeme debug
-
+Beehavior Tree für den Debug. Dieser umfasst momentan Kamera, Ampelerkennung, Schilderkennung und Richtungsschilderkennung, greift jedoch nicht auf die Bewegungssteuerung zu.
 @author: Jonas Ehrich
 @date: 28.05.2026
-@change: 03.06.2026
+@change: 04.06.2026
 @ide: PyCharm, ROS2, Gazebo
 """
 

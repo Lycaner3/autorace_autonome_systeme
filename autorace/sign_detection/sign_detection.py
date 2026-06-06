@@ -10,13 +10,6 @@ from py_trees.blackboard import Blackboard
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
 
-#Wofür ist diese enum gut? Wird nirgendswo genutzt, im Lab fragen,ob sie gelöscht werden kann.
-class SignType(enum.Enum):
-    BARRIER = "barrier"
-    TRAIN = "train"
-    PARK = "park"
-
-
 class SignDetection(pt.behaviour.Behaviour):
     def __init__(self):
         super(SignDetection, self).__init__("SignDetector")
@@ -31,18 +24,13 @@ class SignDetection(pt.behaviour.Behaviour):
             "park1": cv2.imread(f"{dir_path}/reference_images/parking.png"),
             "park2": cv2.imread(f"{dir_path}/reference_images/parking2.png"),
             "park3": cv2.imread(f"{dir_path}/reference_images/parking3.png"),
-            "traffic_light_gazebo1": cv2.imread(f"{dir_path}/reference_images/traffic_light_gazebo.png"),
-            "traffic_light_gazebo2": cv2.imread(f"{dir_path}/reference_images/traffic_light_gazebo.png"),
-            "traffic_light_gazebo3": cv2.imread(f"{dir_path}/reference_images/traffic_light_gazebo.png"),
-            # left/right werden von DirectionSignDetection per Farbanalyse erkannt
-            # und sind daher hier nicht mehr aufgeführt
             "intersection1": cv2.imread(f"{dir_path}/reference_images/intersec.png"),
             "intersection2": cv2.imread(f"{dir_path}/reference_images/intersec2.png"),
             "intersection3": cv2.imread(f"{dir_path}/reference_images/intersec3.png"),
         }
 
-        self.min_match_count = 10
-        self.wait_ticks = 4
+        self.min_match_count = 7 #10
+        self.wait_ticks = 9 #5
         self.ticks = self.wait_ticks
         
         # Variable die sicherstellt, dass nur einmal pro Kreuzung ein rechts/links Schild erkannt wird
@@ -128,13 +116,9 @@ class SignDetection(pt.behaviour.Behaviour):
                     
 
         # Output image of found Sign, angepasst für dauerhafte Sichtbarkeit des ROI
-        resize_img = cv2.resize(current_image, (800, 600))
-        roi_y = int(600 // 2)
-        roi_x1 = int(800 // 6)
-        roi_x2 = int(800 * 5 // 6)
-        cv2.line(resize_img, (0, roi_y), (800, roi_y), (0, 255, 255), 2)
-        cv2.line(resize_img, (roi_x1, 0), (roi_x1, roi_y), (0, 255, 255), 2)
-        cv2.line(resize_img, (roi_x2, 0), (roi_x2, roi_y), (0, 255, 255), 2)
+        h, w = current_image.shape[:2]
+        roi_debug = current_image[0: h // 2, w // 6: w * 5 // 6]
+        resize_img = cv2.resize(roi_debug, (800, 600))
 
         # Zeigt sowohl SIFT-Erkennung als auch Richtungserkennung
         display_sign = self.blackboard.get("last_detected_sign") or ""

@@ -1,23 +1,9 @@
 """
-TurnToYellowLine
-================
-Stoppt den Roboter nach Erkennung des Links-Schildes, dreht ihn dann
-nach links bis die gelbe Linie in der linken Bildschirmhälfte sichtbar ist,
-und gibt SUCCESS zurück damit der LineFollower übernimmt.
-
-Ablauf:
-  Phase 1 – Stopp:
-    Für STOP_TICKS Ticks wird v=0 / ω=0 gepublisht (vollständiger Stillstand)
-
-  Phase 2 – Drehung:
-    Dreht mit fester Winkelgeschwindigkeit nach links.
-    Sobald yellow_x != -1 UND yellow_x < IMAGE_WIDTH // 2:
-    → gelbe Linie ist in der linken Bildhälfte → SUCCESS
-
-  Ist is_turning_left == False: sofort SUCCESS (kein Eingriff)
-
+Die Node stoppt den Roboter nach Erkennung des Links-Schildes und dreht ihn dann nach links bis die gelbe Linie in der 
+linken Bildschirmhälfte sichtbar ist, und gibt dann SUCCESS zurück damit der LineFollower übernimmt.
 @author: Jonas Ehrich
 @date: 03.06.2026
+@change: 06.06.2026
 @ide: PyCharm, ROS2, Gazebo
 """
 
@@ -29,16 +15,13 @@ from std_msgs.msg import Int64MultiArray
 
 
 # Anzahl Ticks die der Roboter anhält bevor er zu drehen beginnt
-# Bei 100ms Tick-Rate: 10 Ticks = 1 Sekunde
 STOP_TICKS = 15
 
 # Drehgeschwindigkeit beim Suchen der gelben Linie
 TURN_ANGULAR_SPEED = 0.05
-
-# Leichte Vorwärtsbewegung für sauberen Bogen (0.0 = reine Drehung auf der Stelle)
 TURN_LINEAR_SPEED = 0.0
 
-# Breite des Kamerabildes – gelbe Linie muss links davon sein
+# Breite des Kamerabildes, die gelbe Linie muss links davon sein
 IMAGE_WIDTH = 320
 
 

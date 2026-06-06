@@ -1,8 +1,8 @@
 """
-Diese Klasse baut den Behavior Tree für das Verhalten des Roboters. Momenten umfasst dies das erkennen und folgen der Linien in der Umgebung, sowie die Ampelerkennung.
+Diese Klasse baut den Behavior Tree für das Verhalten des Roboters. Momenten umfasst dies das erkennen und folgen der Linien in der Umgebung, sowie die Ampelerkennung und die Kreuzung.
 @author: Jonas Ehrich
 @date: 25.05.2026
-@change: 27.05.2026
+@change: 04.06.2026
 @ide: PyCharm, ROS2, Gazebo
 """
 

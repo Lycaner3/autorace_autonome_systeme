@@ -92,7 +92,7 @@ class LineFollower(py_trees.behaviour.Behaviour):
                 if self.yellow_counter > 0:
                     self.yellow_counter -= 1  # count down ticks till left turn to dynamically follow lines again after that
                     self.blackboard.set("yellow_counter", self.yellow_counter)
-                yellow_optimum = 25 #57
+                yellow_optimum = 57 #gazebo: 57 labor: 25
 
                 if self.yellow_x != -1:
                     self.set_angular_speed(self.yellow_x, yellow_optimum, "yellow")
@@ -101,7 +101,7 @@ class LineFollower(py_trees.behaviour.Behaviour):
 
             # follow white
             else:
-                white_optimum = 295 # 285
+                white_optimum = 285 #gazebo: 285 labor:295
 
                 if self.white_x != -1:
                     self.set_angular_speed(self.white_x, white_optimum, "white")

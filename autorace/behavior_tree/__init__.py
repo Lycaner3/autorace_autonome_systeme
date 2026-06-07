@@ -1,3 +1,4 @@
 from .check_line_detected import CheckLineDetected as CheckLineDetected
 from .turn_to_yellow_line import TurnToYellowLine as TurnToYellowLine
 from .search_yellow_line import SearchYellowLine as SearchYellowLine
+from .construction_zone_avoidance import ConstructionZoneAvoidance as ConstructionZoneAvoidance

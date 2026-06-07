@@ -29,7 +29,7 @@ class SignDetection(pt.behaviour.Behaviour):
             "intersection3": cv2.imread(f"{dir_path}/reference_images/intersec3.png"),
         }
 
-        self.min_match_count = 7 #10
+        self.min_match_count = 10 #10
         self.wait_ticks = 9 #5
         self.ticks = self.wait_ticks
         
@@ -78,7 +78,7 @@ class SignDetection(pt.behaviour.Behaviour):
                 self.blackboard.set("follow_line_white", True)
                 self._direction_sent = False
 
-        # sign detectiong only every 5 images
+        # sign detectiong only every 5/9 images
         if self.ticks > 0:
             self.ticks -= 1
             return common.Status.RUNNING
@@ -111,6 +111,7 @@ class SignDetection(pt.behaviour.Behaviour):
                     self.sign_publisher.publish(msg)
                     # Baustelle → zurück auf weiße Linie
                     if self.last_found_sign == "construct":
+                        self.blackboard.set("is_construction_zone", True)
                         self.blackboard.set("follow_line_white", True)
                         self.blackboard.set("must_follow_yellow", False)
                     

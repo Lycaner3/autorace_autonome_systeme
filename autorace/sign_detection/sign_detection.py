@@ -106,10 +106,11 @@ class SignDetection(pt.behaviour.Behaviour):
 
                 elif self.last_found_sign not in ("left", "right", "intersection"):
                     self.blackboard.set("last_detected_sign", self.last_found_sign)
+                    self.blackboard.set("is_construction_zone", False)
                     msg = String()
                     msg.data = self.last_found_sign
                     self.sign_publisher.publish(msg)
-                    # Baustelle → zurück auf weiße Linie
+                    # Baustelle erreicht, zurück auf weiße Linie und ausweichen anschalten
                     if self.last_found_sign == "construct":
                         self.blackboard.set("is_construction_zone", True)
                         self.blackboard.set("follow_line_white", True)

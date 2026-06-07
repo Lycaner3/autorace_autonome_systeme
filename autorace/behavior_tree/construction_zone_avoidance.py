@@ -26,15 +26,17 @@ FRONT_HALF_ANGLE = 20
 # Seitlicher Sektor für Messung
 SIDE_ANGLE = 60
 
-# Geschwindigkeit während des Ausweichens
+# Geschwindigkeit während des Hindernisausweichens
 AVOIDANCE_LINEAR_SPEED  = 0.03
 AVOIDANCE_ANGULAR_SPEED = 0.35
 
-# Mindestabstand zur Spurlinie in Pixeln bevor das Ausweichen gestoppt wird
-LANE_BOUNDARY_MARGIN = 20
+# Stärkere Korrektur beim Erreichen der Spurgrenze
+BOUNDARY_LINEAR_SPEED  = 0.0
+BOUNDARY_ANGULAR_SPEED = 0.5
 
-# Bildbreite für Spurgrenzberechnung
-IMAGE_WIDTH = 320
+# Schwellwerte, knapp an den Optimum-Positionen des LineFollowers
+YELLOW_TOO_CLOSE = 90
+WHITE_TOO_CLOSE  = 245
 
 
 class ConstructionZoneAvoidance(py_trees.behaviour.Behaviour):
@@ -48,6 +50,9 @@ class ConstructionZoneAvoidance(py_trees.behaviour.Behaviour):
         self._scan_count:  int  = 0
         self._white_x:     int  = -1
         self._yellow_x:    int  = -1
+        # Einmal gewählte Ausweichrichtung beibehalten bis das Hindernis überwunden ist
+        self._committed_direction: int = 0
+        self._initial_avoidance_direction: int = 0
 
     def setup(self, **kwargs):
         try:
@@ -78,30 +83,71 @@ class ConstructionZoneAvoidance(py_trees.behaviour.Behaviour):
             return Status.SUCCESS
 
         obstacle_left, obstacle_right, obstacle_center = self._check_obstacles()
+        obstacle_any = obstacle_left or obstacle_right or obstacle_center
 
-        if not (obstacle_left or obstacle_right or obstacle_center):
+        # Spurgrenze dauerhaft prüfen – Linien als virtuelle Hindernisse
+        too_close_yellow = (self._yellow_x != -1 and self._yellow_x >= YELLOW_TOO_CLOSE)
+        too_close_white  = (self._white_x  != -1 and self._white_x  <= WHITE_TOO_CLOSE)
+
+        # Debug-Ausgabe
+        print(f"[CZA] yellow_x={self._yellow_x} white_x={self._white_x} "
+              f"too_close_yellow={too_close_yellow} too_close_white={too_close_white} "
+              f"obstacle={obstacle_any}")
+
+        # Alles frei → LineFollower übernimmt
+        if not obstacle_any and not too_close_yellow and not too_close_white:
+            self._committed_direction = 0
+            self._initial_avoidance_direction = 0
             self.feedback_message = "Kein Hindernis"
             return Status.SUCCESS
 
-        # Ausweichrichtung bestimmen
-        direction = self._choose_avoidance_direction(obstacle_left, obstacle_right)
+        # Spurgrenze hat Vorrang vor Hindernisausweichung
+        if too_close_yellow and not too_close_white:
+            self._committed_direction = -1  # zu nah an gelber → rechts
+            self.feedback_message = "Spurgrenze gelb – steuere rechts"
+            cmd = Twist()
+            cmd.linear  = Vector3(x=BOUNDARY_LINEAR_SPEED, y=0.0, z=0.0)
+            cmd.angular = Vector3(x=0.0, y=0.0, z=-BOUNDARY_ANGULAR_SPEED)
+            self.publisher.publish(cmd)
+            return Status.RUNNING
+        elif too_close_white and not too_close_yellow:
+            self._committed_direction = 1   # zu nah an weißer → links
+            self.feedback_message = "Spurgrenze weiß – steuere links"
+            cmd = Twist()
+            cmd.linear  = Vector3(x=BOUNDARY_LINEAR_SPEED, y=0.0, z=0.0)
+            cmd.angular = Vector3(x=0.0, y=0.0, z=BOUNDARY_ANGULAR_SPEED)
+            self.publisher.publish(cmd)
+            return Status.RUNNING
+        elif obstacle_any:
+            # Hindernis → Richtung wählen und beibehalten
+            if self._committed_direction == 0:
+                self._committed_direction = self._choose_avoidance_direction(
+                    obstacle_left, obstacle_right
+                )
+                if self._committed_direction != 0:
+                    self._initial_avoidance_direction = self._committed_direction
 
-        if direction == 0:
-            # Falls kein Ausweichen möglich ist, stoppen
+            # Committed direction gegen Spurgrenze prüfen
+            if self._committed_direction == 1 and too_close_yellow:
+                self._committed_direction = -1 if not too_close_white else 0
+            elif self._committed_direction == -1 and too_close_white:
+                self._committed_direction = 1 if not too_close_yellow else 0
+
+            side = "links" if self._committed_direction > 0 else "rechts"
+            self.feedback_message = f"Hindernis – weiche nach {side} aus"
+
+        if self._committed_direction == 0:
             self._publish_stop()
-            self.feedback_message = "Hindernis – Spurgrenze erreicht, stoppe"
+            self.feedback_message = "Keine Ausweichmöglichkeit – stoppe"
             return Status.RUNNING
 
-        angular = direction * AVOIDANCE_ANGULAR_SPEED
-        self._publish_avoidance(angular)
-        side = "links" if direction > 0 else "rechts"
-        self.feedback_message = f"Hindernis – weiche nach {side} aus"
+        self._publish_avoidance(self._committed_direction * AVOIDANCE_ANGULAR_SPEED)
         return Status.RUNNING
-
+        
     # Hinderniserkennung
 
     def _get_range(self, angle_deg: int) -> float:
-        """Gibt den LiDAR-Messwert für einen bestimmten Winkel zurück."""
+        """Gibt den Lidar-Messwert für einen bestimmten Winkel zurück."""
         if not self._scan_ranges:
             return float("inf")
         idx = angle_deg % self._scan_count
@@ -138,68 +184,40 @@ class ConstructionZoneAvoidance(py_trees.behaviour.Behaviour):
 
     def _choose_avoidance_direction(self, obstacle_left: bool, obstacle_right: bool) -> int:
         """
-        Bestimmt die Ausweichrichtung unter Berücksichtigung der Spurgrenzen.
-
-        Rückgabe:
-          +1 = nach links ausweichen
-          -1 = nach rechts ausweichen
-           0 = kein Ausweichen möglich
+        Bestimmt die Ausweichrichtung anhand des Lidar
+        Spurgrenzprüfung erfolgt separat in update().
         """
         n = self._scan_count
 
-        # Freiraum links und rechts messen
         clearance_left  = self._sector_min(n - SIDE_ANGLE, n - FRONT_HALF_ANGLE)
         clearance_right = self._sector_min(FRONT_HALF_ANGLE, SIDE_ANGLE)
 
-        # Spurgrenze prüfen
-        can_go_left  = self._can_steer_left()
-        can_go_right = self._can_steer_right()
-
         if obstacle_left and not obstacle_right:
-            # Hindernis links, nach rechts ausweichen wenn möglich
-            return -1 if can_go_right else (1 if can_go_left else 0)
+            return -1   # Hindernis links → rechts ausweichen
 
         if obstacle_right and not obstacle_left:
-            # Hindernis rechts, nach links ausweichen falls möglich
-            return 1 if can_go_left else (-1 if can_go_right else 0)
+            return 1    # Hindernis rechts → links ausweichen
 
-        # Hindernis mittig, prüfen auf welcher seite mehr Platz ist
-        if clearance_left >= clearance_right and can_go_left:
-            return 1
-        if clearance_right > clearance_left and can_go_right:
-            return -1
-
-        # Fallback
-        if can_go_left:
-            return 1
-        if can_go_right:
-            return -1
-        return 0
+        # Hindernis mittig → Seite mit mehr Platz wählen
+        return 1 if clearance_left >= clearance_right else -1
 
     def _can_steer_left(self) -> bool:
-        """Prüft ob nach links gelenkt werden darf (yellow_x als Grenze)."""
+        """Zu nah an gelber Linie wenn yellow_x > YELLOW_TOO_CLOSE.
+        Ist yellow nicht sichtbar aber white sichtbar, ist der Bot auf der rechten
+        Seite der Spurm folglich ist die gelbe Linie weit links und es sicher nach links zu fahren."""
         if self._yellow_x == -1:
-            return True  # Linie nicht sichtbar → konservativ erlauben
-        # Aktuell geschätzte Position: Mitte zwischen den Linien
-        center = self._estimate_center()
-        return (center - self._yellow_x) > LANE_BOUNDARY_MARGIN
+            # Nur erlauben wenn white sichtbar (wir wissen wo wir sind)
+            return self._white_x != -1
+        return self._yellow_x < YELLOW_TOO_CLOSE
 
     def _can_steer_right(self) -> bool:
-        """Prüft ob nach rechts gelenkt werden darf (white_x als Grenze)."""
+        """Zu nah an weißer Linie wenn white_x < WHITE_TOO_CLOSE.
+        Ist white nicht sichtbar aber yellow sichtbar, ist der Bot auf der linken
+        Seite der Spur floglich ist weiße Linie weit rechts und es sicher nach rechts zu fahren."""
         if self._white_x == -1:
-            return True
-        center = self._estimate_center()
-        return (self._white_x - center) > LANE_BOUNDARY_MARGIN
-
-    def _estimate_center(self) -> int:
-        """Schätzt die aktuelle Querposition des Roboters."""
-        if self._yellow_x != -1 and self._white_x != -1:
-            return (self._yellow_x + self._white_x) // 2
-        if self._yellow_x != -1:
-            return self._yellow_x + 100
-        if self._white_x != -1:
-            return self._white_x - 100
-        return IMAGE_WIDTH // 2
+            # Nur erlauben wenn gelb sichtbar
+            return self._yellow_x != -1
+        return self._white_x > WHITE_TOO_CLOSE
 
     def _publish_avoidance(self, angular: float) -> None:
         cmd = Twist()

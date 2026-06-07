@@ -339,19 +339,19 @@ class ImageListener(py_trees.behaviour.Behaviour):
 
         # set hsv values for white/yellow
         if white_mode:
-            h_min = 0
-            h_max = 255
-            l_min = 100
-            l_max = 255
-            s_min = 0
-            s_max = 255
+            h_min = 0 #gazebo: 0 labor: 0
+            h_max = 40 #gazebo: 40 labor: 255
+            l_min = 150 #gazebo: 150 labor: 100
+            l_max = 255 #gazebo: 255 labor: 255
+            s_min = 0 #gazebo: 0 labor: 0
+            s_max = 40 #gazebo: 40 labor: 255
         else:
-            h_min = 20 #20
-            h_max = 200 #50
-            l_min = 40 #40
-            l_max = 200 #100
-            s_min = 10 #0
-            s_max = 50 #255
+            h_min = 20 #gazebo: 20 labor: 20
+            h_max = 50 #gazebo: 50 labor: 200
+            l_min = 40 #gazebo: 40 labor: 40
+            l_max = 100 #gazebo: 100 labor: 200
+            s_min = 0 #gazebo: 0 labor: 10
+            s_max = 255 #gazebo: 255 labor: 50
 
         indices = numpy.where(line_image != [0])
 

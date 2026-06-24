@@ -1,8 +1,8 @@
 """
-Diese Klasse baut den Behavior Tree für das Verhalten des Roboters. Momenten umfasst dies das erkennen und folgen der Linien in der Umgebung, sowie die Ampelerkennung, die Kreuzung und den Baustellenbereich.
+Diese Klasse baut den Behavior Tree für das Verhalten des Roboters. Momenten umfasst dies das erkennen und folgen der Linien in der Umgebung, sowie die Ampelerkennung, die Kreuzung, den Baustellenbereich und die Schranke.
 @author: Jonas Ehrich
 @date: 25.05.2026
-@change: 07.06.2026
+@change: 24.06.2026
 @ide: PyCharm, ROS2, Gazebo
 """
 
@@ -22,6 +22,7 @@ from autorace.behavior_tree.turn_to_yellow_line import TurnToYellowLine
 from autorace.behavior_tree.search_yellow_line import SearchYellowLine
 from autorace.traffic_light import TrafficLightDetection
 from autorace.behavior_tree.construction_zone_avoidance import ConstructionZoneAvoidance
+from autorace.behavior_tree.barrier_detection import BarrierDetection
 
 
 """Belegung des Blackboards mit Startwerten."""
@@ -38,6 +39,7 @@ def init_blackboard() -> None:
     bb.set("is_turning_right", False)
     bb.set("must_follow_yellow", False)
     bb.set("is_construction_zone", False)
+    bb.set("is_barrier_zone", False)
     bb.set("last_detected_sign", "")
 
 """ Erzeugung des Behavior Trees für den Kurs. """
@@ -63,6 +65,7 @@ def create_tree_root() -> py_trees.behaviour.Behaviour:
             CheckLineDetected(),
             TurnToYellowLine(),
             SearchYellowLine(),
+            BarrierDetection(),
             ConstructionZoneAvoidance(),
             LineFollower(),
         ],

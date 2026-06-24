@@ -27,6 +27,9 @@ class SignDetection(pt.behaviour.Behaviour):
             "intersection1": cv2.imread(f"{dir_path}/reference_images/intersec.png"),
             "intersection2": cv2.imread(f"{dir_path}/reference_images/intersec2.png"),
             "intersection3": cv2.imread(f"{dir_path}/reference_images/intersec3.png"),
+            "train1": cv2.imread(f"{dir_path}/reference_images/train.png"),
+            "train2": cv2.imread(f"{dir_path}/reference_images/train2.png"),
+            "train3": cv2.imread(f"{dir_path}/reference_images/train3.png"),
         }
 
         self.min_match_count = 10 #10
@@ -104,9 +107,10 @@ class SignDetection(pt.behaviour.Behaviour):
                     self.sign_publisher.publish(msg)
                     
 
-                elif self.last_found_sign not in ("left", "right", "intersection"):
+                elif self.last_found_sign not in ("intersection"):
                     self.blackboard.set("last_detected_sign", self.last_found_sign)
                     self.blackboard.set("is_construction_zone", False)
+                    self.blackboard.set("disable_traffic_light_detection", True)
                     msg = String()
                     msg.data = self.last_found_sign
                     self.sign_publisher.publish(msg)
@@ -115,6 +119,10 @@ class SignDetection(pt.behaviour.Behaviour):
                         self.blackboard.set("is_construction_zone", True)
                         self.blackboard.set("follow_line_white", True)
                         self.blackboard.set("must_follow_yellow", False)
+                    # Bahnübergang → Schrankenerkennung aktivieren
+                    if self.last_found_sign == "train":
+                        self.blackboard.set("is_barrier_zone", True)
+                    
                     
 
         # Output image of found Sign, angepasst für dauerhafte Sichtbarkeit des ROI

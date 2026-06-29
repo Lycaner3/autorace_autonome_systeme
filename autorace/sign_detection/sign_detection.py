@@ -33,7 +33,7 @@ class SignDetection(pt.behaviour.Behaviour):
         }
 
         self.min_match_count = 10 #10
-        self.wait_ticks = 9 #5
+        self.wait_ticks = 5 #5
         self.ticks = self.wait_ticks
         
         # Variable die sicherstellt, dass nur einmal pro Kreuzung ein rechts/links Schild erkannt wird
@@ -111,15 +111,16 @@ class SignDetection(pt.behaviour.Behaviour):
                     self.blackboard.set("last_detected_sign", self.last_found_sign)
                     self.blackboard.set("is_construction_zone", False)
                     self.blackboard.set("disable_traffic_light_detection", True)
+                    self.blackboard.set("must_follow_yellow", False)
                     msg = String()
                     msg.data = self.last_found_sign
                     self.sign_publisher.publish(msg)
                     # Baustelle erreicht, zurück auf weiße Linie und ausweichen anschalten
                     if self.last_found_sign == "construct":
-                        self.blackboard.set("is_construction_zone", True)
+                        self.blackboard.set("is_construction_zone", False) #disabled weil er seit heute die weisse linie nicht mehr anständig respektiert
                         self.blackboard.set("follow_line_white", True)
                         self.blackboard.set("must_follow_yellow", False)
-                    # Bahnübergang → Schrankenerkennung aktivieren
+                    # Bahnübergang, die Schrankenerkennung wird aktiviert
                     if self.last_found_sign == "train":
                         self.blackboard.set("is_barrier_zone", True)
                     

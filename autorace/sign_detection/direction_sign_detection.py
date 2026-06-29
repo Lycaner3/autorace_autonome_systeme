@@ -6,7 +6,7 @@ stets rechts ist. Dort müsste das ganze Schild ausgewertet werden und dann gesp
 
 @author: Jonas Ehrich
 @date: 03.06.2026
-@change: 04.06.2026
+@change: 29.06.2026
 @ide: PyCharm, ROS2, Gazebo
 """
 
@@ -81,7 +81,7 @@ class DirectionSignDetection(py_trees.behaviour.Behaviour):
             self.feedback_message = "Nicht an Kreuzung"
             return common.Status.RUNNING
 
-        # Richtung bereits gesendet → warten
+        # Richtung bereits gesendet, es wird gewartet
         if self._direction_sent:
             self.feedback_message = "Richtung bereits gesendet"
             return common.Status.RUNNING
@@ -121,6 +121,8 @@ class DirectionSignDetection(py_trees.behaviour.Behaviour):
                 self.blackboard.set("must_follow_yellow", True)
             elif direction == "right":
                 self.blackboard.set("is_turning_right", True)
+                self.blackboard.set("follow_line_white", True)
+                self.blackboard.set("must_follow_yellow", False)
             self.feedback_message = f"Richtung erkannt: {direction}"
         else:
             self.feedback_message = "Suche Richtungsschild …"

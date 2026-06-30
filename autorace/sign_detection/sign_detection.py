@@ -1,3 +1,10 @@
+"""
+Hier wird der Grundlegende Code für die Schilderkennung gegeben, sowie die Nodes entsprechend der Schilder "angesprochen" indem Blackboard Ewinträge gesetzt werden.
+@author: Jonas Ehrich, Jason Schnurbusch, Torsten Wieck
+@date: ?
+@change:30.06.2026
+@ide: PyCharm, ROS2, Gazebo
+"""
 import enum
 
 import cv2
@@ -121,7 +128,7 @@ class SignDetection(pt.behaviour.Behaviour):
                     msg = String()
                     msg.data = self.last_found_sign
                     self.sign_publisher.publish(msg)
-                    # Baustelle → zurück auf weiße Linie
+                    # Baustelle erreicht, zurück auf weiße Linie
                     if self.last_found_sign == "construct":
                         self.blackboard.set("follow_line_white", True)
                         self.blackboard.set("must_follow_yellow", False)

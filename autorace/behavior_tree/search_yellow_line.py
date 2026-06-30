@@ -1,23 +1,11 @@
 """
-SearchYellowLine
-================
-Verhindert dass der Roboter bei verlorener gelber Linie auf die weiße
-Linie zurückfällt, solange er der gelben Linie folgen soll.
-
-Problem ohne diesen Knoten:
-  Der ImageListener setzt follow_line_white=True nach 3 Frames ohne
-  gelbe Linie – dieser Knoten überschreibt das solange must_follow_yellow
-  aktiv ist.
-
-Verhalten:
-  must_follow_yellow == False → SUCCESS (normaler Betrieb)
-  must_follow_yellow == True  AND yellow_x != -1 → SUCCESS (LineFollower folgt gelb)
-  must_follow_yellow == True  AND yellow_x == -1 → RUNNING
-    → setzt follow_line_white zurück auf False (überschreibt ImageListener)
-    → dreht langsam nach links bis gelbe Linie wiedergefunden
+Diese Klasse verhindert, dass der Roboter bei verlorener gelber Linie auf die weißeLinie zurückfällt, solange er der gelben Linie folgen soll.
+Dieses Problem entsteht, da der ImageListener nach 3 Frames ohne gelbe Linie wieder der weißen folgt. Dieser Knoten überschreibt dies solange must_follow_yellow aktiv ist.
+Falls die gelbe Linie verloren wird follow_line_white zurück auf False gesetzt und überschreibt dabei den LineFollower, bevor der Bot sich langsam nach links dreht, bis die gelbe Linie wiedergefunden wird.
 
 @author: Jonas Ehrich
 @date: 03.06.2026
+@change: 30.06.2026
 @ide: PyCharm, ROS2, Gazebo
 """
 
@@ -57,20 +45,19 @@ class SearchYellowLine(py_trees.behaviour.Behaviour):
         )
 
     def update(self) -> Status:
-        # Normaler Betrieb – gelbe Linie muss nicht verfolgt werden
+        # Normaler Betrieb
         if not self.blackboard.get("must_follow_yellow"):
             self.feedback_message = "Inaktiv"
             return Status.SUCCESS
 
-        # Gelbe Linie sichtbar → LineFollower übernimmt
+        # Gelbe Linie sichtbar, hier übernimmt der LineFollower
         if self._yellow_x != -1:
             # Sicherstellen dass follow_line_white korrekt gesetzt ist
             self.blackboard.set("follow_line_white", False)
             self.feedback_message = f"Gelbe Linie sichtbar @ x={self._yellow_x}"
             return Status.SUCCESS
 
-        # Gelbe Linie verloren – ImageListener hat möglicherweise auf weiß umgeschaltet
-        # → zurücksetzen und langsam drehen bis Linie wiedergefunden
+        # Gelbe Linie verloren – ImageListener hat möglicherweise auf weiß umgeschaltet, also zurücksetzen und langsam drehen bis Linie wiedergefunden wird
         self.blackboard.set("follow_line_white", False)
         self._publish_search()
         self.feedback_message = "Gelbe Linie verloren – suche …"

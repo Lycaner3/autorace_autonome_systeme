@@ -1,6 +1,13 @@
 # VERSION 2025
 # Created based on line detection algroithm initialy created by Torsten Wieck for Distlab 2023
-# Updated and optimized by Jason Schnurbusch <jason.schnurbusch@hochschule-stralsund.de>, slight changes to update in order to stop at red traffic light 
+# Updated and optimized by Jason Schnurbusch <jason.schnurbusch@hochschule-stralsund.de>, slight changes to update in order to stop at red traffic light
+"""
+Hier wird der Grundlegende Code für die Linienverfolgung gegeben.
+@author: Jonas Ehrich, Jason Schnurbusch, Torsten Wieck
+@date: ?
+@change:30.06.2026
+@ide: PyCharm, ROS2, Gazebo
+"""
 
 import math
 from typing import cast
@@ -92,7 +99,7 @@ class LineFollower(py_trees.behaviour.Behaviour):
                 if self.yellow_counter > 0:
                     self.yellow_counter -= 1  # count down ticks till left turn to dynamically follow lines again after that
                     self.blackboard.set("yellow_counter", self.yellow_counter)
-                yellow_optimum = 25 #57
+                yellow_optimum = 25 #gazebo: 57 labor: 25
 
                 if self.yellow_x != -1:
                     self.set_angular_speed(self.yellow_x, yellow_optimum, "yellow")
@@ -101,7 +108,7 @@ class LineFollower(py_trees.behaviour.Behaviour):
 
             # follow white
             else:
-                white_optimum = 295 # 285
+                white_optimum = 295 #gazebo: 285 labor: 295
 
                 if self.white_x != -1:
                     self.set_angular_speed(self.white_x, white_optimum, "white")

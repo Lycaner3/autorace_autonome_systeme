@@ -1,6 +1,14 @@
 # VERSION 2025
 # Created based on line detection algroithm initialy created by Torsten Wieck for Distlab 2023
 # Updated and optimized by Jason Schnurbusch <jason.schnurbusch@hochschule-stralsund.de>
+"""
+Hier wird der Grundlegende Code für die Linienerkennung gegeben.
+@author: Jonas Ehrich, Jason Schnurbusch, Torsten Wieck
+@date: ?
+@change:30.06.2026
+@ide: PyCharm, ROS2, Gazebo
+"""
+
 import cv2
 import numpy
 import py_trees
@@ -253,8 +261,8 @@ class ImageListener(py_trees.behaviour.Behaviour):
                 self.current_frame, 0.8, lines_only, 1, 1
             )
 
-            yellow_optimum = 57  # 54
-            white_optimum = 285  # 257
+            yellow_optimum = 57  #gazebo: 54 labor: 57
+            white_optimum = 285  #gazebo: 257 labor: 285
 
             # region of interest for yellow only left half
             yellow = self.detect_line(
@@ -346,12 +354,12 @@ class ImageListener(py_trees.behaviour.Behaviour):
             s_min = 0
             s_max = 255
         else:
-            h_min = 20 #20
-            h_max = 200 #50
-            l_min = 40 #40
-            l_max = 200 #100
-            s_min = 10 #0
-            s_max = 50 #255
+            h_min = 20 #gazebo: 20 labor: 20
+            h_max = 200 #50 #gazebo: 50 labor: 200
+            l_min = 40 #gazebo: 40 labor: 40
+            l_max = 200 #gazebo: 100 labor: 200
+            s_min = 10 #gazebo: 0 labor: 10
+            s_max = 50 #gazebo: 255 labor: 50
 
         indices = numpy.where(line_image != [0])
 

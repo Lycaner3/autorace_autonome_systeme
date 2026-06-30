@@ -1,8 +1,11 @@
 """
-Diese Klasse stellt die Ampelerkennung, momentan primär für die Gazebo Ampel @todo ist es dies noch für die Laborumgebung zu erweitern. Dafür wird per HSV-Farbmaske der Rot- und Grünanteil der Ampel ausgewertet, nachdem diese per Referenzbildmatching erkannt wurde. Basierend auf dem Ergebnis der Erkennung wird mittels BOT_STOP oder BOT_GO auf /move_command zugegriffen. Wird keine Ampel erkannt, so bleibt die Node zwar RUNNING, published jedoch nicht auf /move_command. Die Reaktion auf /move_command läuft weiterhin über den LineFollower.
+Diese Klasse stellt die Ampelerkennung, momentan primär für die Gazebo Ampel.
+Dafür wird per HSV-Farbmaske der Rot- und Grünanteil der Ampel ausgewertet.
+Basierend auf dem Ergebnis der Erkennung wird mittels BOT_STOP oder BOT_GO auf /move_command zugegriffen. Wird keine Ampel erkannt, so bleibt die Node zwar RUNNING,
+published jedoch nicht auf /move_command. Die Reaktion auf /move_command läuft weiterhin über den LineFollower.
 @author: Jonas Ehrich
 @date: 26.05.2026
-@change: 30.05.2026
+@change: 30.06.2026
 @ide: PyCharm, ROS2, Gazebo
 """
 
@@ -16,13 +19,13 @@ from sensor_msgs.msg import Image
 from std_msgs.msg import String
 
 # HSV-Farbbereiche für Rot/Grün
-RED_LOWER_1 = np.array([0,   80,  50]) #np.array([0,   120,  80])
-RED_UPPER_1 = np.array([10,   255,  255]) #np.array([10,  255, 255])
-RED_LOWER_2 = np.array([155,   80,  50]) #np.array([155, 120,  80])
-RED_UPPER_2 = np.array([180,   255,  255]) #np.array([180, 255, 255])
+RED_LOWER_1 = np.array([0,   80,  50]) #gazebo: np.array([0,   120,  80]) labor: np.array([0,   80,  50])
+RED_UPPER_1 = np.array([10,   255,  255]) #gazebo: np.array([10,  255, 255]) labor: np.array([10,   255,  255])
+RED_LOWER_2 = np.array([155,   80,  50]) #gazebo: np.array([155, 120,  80]) labor: np.array([155,   80,  50])
+RED_UPPER_2 = np.array([180,   255,  255]) #gazebo: np.array([180, 255, 255]) labor: np.array([180,   255,  255])
 
-GREEN_LOWER = np.array([55,   150,  150]) #np.array([55,  100,  80])
-GREEN_UPPER = np.array([85,   255,  255]) #np.array([85, 255, 255])
+GREEN_LOWER = np.array([55,   150,  150]) #gazebo: np.array([55,  100,  80]) labor: np.array([55,   150,  150])
+GREEN_UPPER = np.array([85,   255,  255]) #gazebo: np.array([85, 255, 255]) labor: np.array([85,   255,  255])
 
 # Definierung des ROI für die Ampel
 ROI_X1 = 0.5
